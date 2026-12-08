@@ -1,0 +1,22 @@
+{
+  "name": "@mediaflow/worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc-watch -p tsconfig.json --onSuccess \"node dist/main.js\"",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mediaflow/database": "workspace:*",
+    "@mediaflow/platform-adapters": "workspace:*",
+    "@mediaflow/processing": "workspace:*",
+    "@mediaflow/shared": "workspace:*",
+    "bullmq": "^6.7.13"
+  },
+  "devDependencies": {
+    "tsc-watch": "^7.2.1"
+  }
+}

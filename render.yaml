@@ -1,0 +1,39 @@
+# Render Blueprint — free-tier API (inline queue, no Redis needed).
+# Database: create a free Neon or Supabase Postgres and paste DATABASE_URL in the dashboard.
+services:
+  - type: web
+    name: mediaflow-api
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build:api && pnpm db:push
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: QUEUE_DRIVER
+        value: inline
+      - key: DOWNLOAD_TOKEN_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false # e.g. https://mediaflow.vercel.app
+      - key: MAX_SOURCE_MB
+        value: '300'
+      - key: MAX_TRANSCODE_HEIGHT
+        value: '720'
+      - key: MAX_CONCURRENT_JOBS
+        value: '1'
+      - key: FFMPEG_THREADS
+        value: '1'
+      - key: HTTP_USER_AGENT
+        sync: false
+      - key: VIMEO_ACCESS_TOKEN
+        sync: false

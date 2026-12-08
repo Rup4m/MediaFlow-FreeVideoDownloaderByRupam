@@ -1,0 +1,30 @@
+{
+  "name": "mediaflow",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MediaFlow - Universal Media Downloader (authorized sources only)",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build:packages": "pnpm -r --filter \"./packages/*\" build",
+    "build": "pnpm -r build",
+    "dev:api": "pnpm --filter @mediaflow/api dev",
+    "dev:web": "pnpm --filter @mediaflow/web dev",
+    "dev:worker": "pnpm --filter @mediaflow/worker dev",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "db:generate": "pnpm --filter @mediaflow/database prisma:generate",
+    "db:push": "pnpm --filter @mediaflow/database prisma:push",
+    "build:api": "pnpm --filter @mediaflow/api... build",
+    "build:worker": "pnpm --filter @mediaflow/worker... build",
+    "test:live": "pnpm --filter @mediaflow/platform-adapters test:live",
+    "e2e": "node scripts/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.8.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,60 @@
+# Full local stack: PostgreSQL + Redis + API + worker (BullMQ mode).
+#   docker compose up --build
+# The web app runs separately: pnpm dev:web  (NEXT_PUBLIC_API_URL=http://localhost:4000)
+#
+# For the simplest setup you don't need this at all: `pnpm dev:api` runs with
+# in-memory storage and the inline queue.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mediaflow
+      POSTGRES_PASSWORD: mediaflow
+      POSTGRES_DB: mediaflow
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mediaflow']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+
+  migrate:
+    build: { context: ., target: build, args: { APP: api } }
+    command: sh -c "cd packages/database && npx prisma db push --skip-generate"
+    environment:
+      DATABASE_URL: postgresql://mediaflow:mediaflow@postgres:5432/mediaflow
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: ., args: { APP: api } }
+    ports: ['4000:4000']
+    environment: &env
+      NODE_ENV: production
+      DATABASE_URL: postgresql://mediaflow:mediaflow@postgres:5432/mediaflow
+      REDIS_URL: redis://redis:6379
+      QUEUE_DRIVER: bullmq
+      CORS_ORIGINS: http://localhost:3000
+      DOWNLOAD_TOKEN_SECRET: change-me-local-only-0123456789abcdef0123456789
+      TEMP_DIR: /tmp/mediaflow
+    volumes: [media-tmp:/tmp/mediaflow]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+  worker:
+    build: { context: ., args: { APP: worker } }
+    environment: *env
+    volumes: [media-tmp:/tmp/mediaflow] # shared with the API, which serves finished files
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+
+volumes:
+  pgdata:
+  media-tmp:

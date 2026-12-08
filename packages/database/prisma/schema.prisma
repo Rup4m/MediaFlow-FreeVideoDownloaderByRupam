@@ -1,0 +1,88 @@
+// MediaFlow database schema (PostgreSQL — Neon / Supabase / local Postgres).
+// Stores only what the download workflow needs. No accounts, no IP addresses,
+// no personal data: guests are identified by a random, client-generated
+// session id that expires with their history.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// A cached analysis of one source URL. Expires (signed source links go stale).
+model Media {
+  id          String   @id
+  platform    String
+  sourceUrl   String
+  externalId  String
+  title       String
+  thumbnail   String?
+  duration    Float?
+  creator     String?
+  /// Full MediaMetadata
+  metadata    Json
+  /// { capability, limitations, notes, formats: ResolvedFormat[] } — includes server-only source URLs
+  analysis    Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  jobs DownloadJob[]
+
+  @@index([sourceUrl])
+  @@index([expiresAt])
+}
+
+model DownloadJob {
+  id              String    @id
+  sessionId       String
+  mediaId         String
+  media           Media     @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  platform        String
+  title           String
+  thumbnail       String?
+  kind            String // video | audio
+  formatId        String
+  /// Container / extension, e.g. mp4, mp3
+  format          String
+  /// Human label, e.g. "1080p Full HD", "MP3 192 kbps"
+  quality         String
+  fileNameStyle   String    @default("title-quality")
+  status          String
+  /// 0..1 progress of the current stage; null when not measurable
+  progress        Float?
+  bytesDownloaded BigInt?
+  bytesTotal      BigInt?
+  fileName        String?
+  fileSize        BigInt?
+  mimeType        String?
+  outputPath      String?
+  error           String?
+  cancelRequested Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  completedAt     DateTime?
+  expiresAt       DateTime
+
+  @@index([sessionId, createdAt])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model DownloadHistory {
+  id           String   @id
+  sessionId    String
+  jobId        String?
+  platform     String
+  title        String
+  kind         String
+  format       String
+  quality      String
+  fileSize     BigInt?
+  sourceUrl    String
+  downloadedAt DateTime @default(now())
+
+  @@index([sessionId, downloadedAt])
+}
